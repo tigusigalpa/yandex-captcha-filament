@@ -1,0 +1,8 @@
+/vendor/
+composer.lock
+.phpunit.result.cache
+.phpunit.cache
+.phpcs.cache
+.phpstan.cache
+.DS_Store
+Thumbs.db
