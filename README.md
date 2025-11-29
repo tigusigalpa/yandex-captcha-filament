@@ -2,6 +2,8 @@
 
 # 🛡️ Filament Yandex Captcha
 
+![Yandex SmartCaptcha Filament](https://github.com/user-attachments/assets/e2c28d1a-a4f1-424e-9529-8c9e707467ea)
+
 ### Yandex SmartCaptcha Integration for Laravel Filament v4
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -24,6 +26,7 @@
 <td width="50%">
 
 ### 🎨 **Modern & Beautiful**
+
 - Seamless Filament v4 integration
 - Light & dark theme support
 - Responsive design
@@ -33,6 +36,7 @@
 <td width="50%">
 
 ### 🔐 **Secure & Reliable**
+
 - Automatic validation
 - Server-side verification
 - Token-based authentication
@@ -44,6 +48,7 @@
 <td width="50%">
 
 ### 🌍 **Multi-language**
+
 - 8 languages supported
 - Easy localization
 - Custom translations
@@ -53,6 +58,7 @@
 <td width="50%">
 
 ### ⚙️ **Highly Configurable**
+
 - Invisible mode
 - Custom callbacks
 - Test modes
@@ -81,11 +87,11 @@
 
 ## 🎯 Requirements
 
-| Requirement | Version |
-|------------|---------|
-| **PHP** | ^8.1 |
-| **Laravel** | ^10.0 \| ^11.0 \| ^12.0 |
-| **Filament** | ^4.0 |
+| Requirement      | Version                                                                                            |
+|------------------|----------------------------------------------------------------------------------------------------|
+| **PHP**          | ^8.1                                                                                               |
+| **Laravel**      | ^10.0 \| ^11.0 \| ^12.0                                                                            |
+| **Filament**     | ^4.0                                                                                               |
 | **Base Package** | [tigusigalpa/yandex-smartcaptcha-php](https://github.com/tigusigalpa/yandex-smartcaptcha-php) ^1.0 |
 
 ---
@@ -119,11 +125,11 @@ This creates `config/yandex-captcha-filament.php` with all available options.
 1. Navigate to **Yandex SmartCaptcha** service
 2. Click **Create captcha**
 3. Configure your captcha:
-   - **Name**: `my-app-captcha` (or any name you prefer)
-   - **Domains**: Add your domain (e.g., `example.com`)
-   - **Pre-check type**: Checkbox or Slider
-   - **Challenge type**: Image-text task
-   - **Complexity**: Easy, Medium, or Hard
+    - **Name**: `my-app-captcha` (or any name you prefer)
+    - **Domains**: Add your domain (e.g., `example.com`)
+    - **Pre-check type**: Checkbox or Slider
+    - **Challenge type**: Image-text task
+    - **Complexity**: Easy, Medium, or Hard
 4. Click **Create**
 
 #### 3.3. Copy Your Keys
@@ -131,8 +137,8 @@ This creates `config/yandex-captcha-filament.php` with all available options.
 1. Open your created captcha
 2. Go to **Overview** tab
 3. Copy both keys:
-   - **Client Key** (for frontend widget)
-   - **Server Key** (for backend validation)
+    - **Client Key** (for frontend widget)
+    - **Server Key** (for backend validation)
 
 ### Step 4: Configure Environment
 
@@ -175,6 +181,7 @@ public static function form(Form $form): Form
 ```
 
 **That's it!** 🎉 The captcha will automatically:
+
 - ✅ Render the widget
 - ✅ Validate user input
 - ✅ Handle errors
@@ -307,16 +314,17 @@ YandexCaptcha::make('captcha')
 Add JavaScript functions:
 
 ```html
+
 <script>
     function onSuccess(token) {
         console.log('Captcha verified!', token);
         // Your custom logic
     }
-    
+
     function onError() {
         console.error('Captcha failed!');
     }
-    
+
     function onNetworkError() {
         console.error('Network error!');
     }
@@ -329,12 +337,12 @@ Add JavaScript functions:
 
 ### Supported Languages
 
-| Language | Code | Language | Code |
-|----------|------|----------|------|
-| 🇷🇺 Russian | `ru` | 🇺🇦 Ukrainian | `uk` |
-| 🇬🇧 English | `en` | 🇺🇿 Uzbek | `uz` |
-| 🇧🇾 Belarusian | `be` | 🇹🇷 Turkish | `tr` |
-| 🇰🇿 Kazakh | `kk` | 🇷🇺 Tatar | `tt` |
+| Language        | Code | Language       | Code |
+|-----------------|------|----------------|------|
+| 🇷🇺 Russian    | `ru` | 🇺🇦 Ukrainian | `uk` |
+| 🇬🇧 English    | `en` | 🇺🇿 Uzbek     | `uz` |
+| 🇧🇾 Belarusian | `be` | 🇹🇷 Turkish   | `tr` |
+| 🇰🇿 Kazakh     | `kk` | 🇷🇺 Tatar     | `tt` |
 
 ### Theme Support
 
@@ -402,18 +410,18 @@ Edit `resources/views/vendor/yandex-captcha-filament/forms/components/yandex-cap
 
 ### YandexCaptcha Component Methods
 
-| Method | Description | Example |
-|--------|-------------|---------|
-| `clientKey(string)` | Set client key | `->clientKey('key')` |
-| `secretKey(string)` | Set secret key | `->secretKey('key')` |
-| `language(string)` | Set widget language | `->language('ru')` |
-| `theme(string)` | Set theme (light/dark) | `->theme('dark')` |
-| `invisible(bool)` | Enable invisible mode | `->invisible()` |
-| `hideAfterValidation(bool)` | Hide after success | `->hideAfterValidation()` |
-| `callback(string)` | Success callback | `->callback('onSuccess')` |
-| `errorCallback(string)` | Error callback | `->errorCallback('onError')` |
+| Method                         | Description            | Example                                    |
+|--------------------------------|------------------------|--------------------------------------------|
+| `clientKey(string)`            | Set client key         | `->clientKey('key')`                       |
+| `secretKey(string)`            | Set secret key         | `->secretKey('key')`                       |
+| `language(string)`             | Set widget language    | `->language('ru')`                         |
+| `theme(string)`                | Set theme (light/dark) | `->theme('dark')`                          |
+| `invisible(bool)`              | Enable invisible mode  | `->invisible()`                            |
+| `hideAfterValidation(bool)`    | Hide after success     | `->hideAfterValidation()`                  |
+| `callback(string)`             | Success callback       | `->callback('onSuccess')`                  |
+| `errorCallback(string)`        | Error callback         | `->errorCallback('onError')`               |
 | `networkErrorCallback(string)` | Network error callback | `->networkErrorCallback('onNetworkError')` |
-| `testMode(string)` | Set test mode | `->testMode('force_pass')` |
+| `testMode(string)`             | Set test mode          | `->testMode('force_pass')`                 |
 
 ### Validation Rule
 
@@ -442,14 +450,14 @@ $request->validate([
    ```
 
 2. ❌ **Domain not whitelisted**
-   - Go to Yandex Cloud Console
-   - Add your domain to allowed domains
-   - Or disable domain verification
+    - Go to Yandex Cloud Console
+    - Add your domain to allowed domains
+    - Or disable domain verification
 
 3. ❌ **JavaScript errors**
-   - Open browser console (F12)
-   - Check for errors
-   - Ensure no ad blockers are interfering
+    - Open browser console (F12)
+    - Check for errors
+    - Ensure no ad blockers are interfering
 
 ### Validation Always Fails
 
@@ -461,15 +469,15 @@ $request->validate([
    ```
 
 2. ❌ **Token expired**
-   - Tokens expire after 5 minutes
-   - User must complete captcha before submitting
+    - Tokens expire after 5 minutes
+    - User must complete captcha before submitting
 
 3. ❌ **Network issues**
-   - Enable logging to see detailed errors:
+    - Enable logging to see detailed errors:
    ```env
    YANDEX_CAPTCHA_LOGGING=true
    ```
-   - Check Laravel logs: `storage/logs/laravel.log`
+    - Check Laravel logs: `storage/logs/laravel.log`
 
 ### Development Mode
 
@@ -616,7 +624,8 @@ copies or substantial portions of the Software.
 
 ## 🔗 Links
 
-- 📦 **Package**: [tigusigalpa/yandex-captcha-filament](https://packagist.org/packages/tigusigalpa/yandex-captcha-filament)
+- 📦 **Package
+  **: [tigusigalpa/yandex-captcha-filament](https://packagist.org/packages/tigusigalpa/yandex-captcha-filament)
 - 🐙 **GitHub**: [tigusigalpa/yandex-captcha-filament](https://github.com/tigusigalpa/yandex-captcha-filament)
 - 🔧 **Base Package**: [tigusigalpa/yandex-smartcaptcha-php](https://github.com/tigusigalpa/yandex-smartcaptcha-php)
 - 📚 **Yandex SmartCaptcha**: [Official Documentation](https://yandex.cloud/en/docs/smartcaptcha/)
