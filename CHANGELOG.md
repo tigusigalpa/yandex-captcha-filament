@@ -5,6 +5,15 @@ All notable changes to `yandex-captcha-filament` will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Add compatibility paths for Filament 3 and 5, alongside the Filament 4 field API.
+- Add opt-in protection for standard panel login, registration and password reset pages.
+- Verify CAPTCHA tokens at submission and exclude them from form output.
+- Use the SmartCaptcha PHP SDK 2.x validator and add expected-host checks.
+- Load and clean up widgets on demand, with native Livewire form support for invisible mode.
+- Add PHP and browser regression tests and a version matrix workflow.
+
 ## [1.0.0] - 2024-11-29
 
 ### Added
@@ -38,12 +47,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Laravel ^10.0|^11.0|^12.0
 - Filament ^4.0
 - tigusigalpa/yandex-smartcaptcha-php ^1.0
-
-## [Unreleased]
-
-### Planned
-- Unit tests
-- Integration tests
-- Additional language translations
-- More customization options
-- Performance optimizations

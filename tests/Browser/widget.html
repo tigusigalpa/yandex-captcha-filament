@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SmartCaptcha widget test</title>
+<output id="result">Tests did not finish.</output>
+<div wire:id="test">
+    <form wire:submit="save">
+        <button type="submit">Save</button>
+    </form>
+</div>
+<script type="module">
+    import smartCaptcha from '/smart-captcha.js'
+
+    const output = document.querySelector('#result')
+    const root = document.querySelector('[wire\\:id]')
+    const form = root.querySelector('form')
+    const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const assert = (condition, message) => { if (!condition) throw new Error(message) }
+    const values = new Map()
+    const instances = new Map()
+    const events = []
+    let interceptions = 0
+    let requests = 0
+    let finishRequest
+    let nextId = 0
+    let loads = 0
+    let sdkError = true
+    let invisibleMode = 'success'
+
+    const sdk = {
+        render(container, options) {
+            const id = nextId++
+            container.textContent = 'Widget ' + id
+            instances.set(id, { options, subscriptions: new Map(), token: '' })
+            return id
+        },
+        getResponse: (id) => instances.get(id)?.token ?? '',
+        execute(id) {
+            events.push('execute:' + id)
+            const instance = instances.get(id)
+            if (invisibleMode === 'success') solved(id, 'invisible-' + id)
+            else instance.subscriptions.get('challenge-hidden')()
+        },
+        reset(id) {
+            events.push('reset:' + id)
+            instances.get(id).token = ''
+        },
+        destroy(id) {
+            events.push('destroy:' + id)
+            instances.delete(id)
+        },
+        subscribe(id, event, callback) {
+            const { subscriptions } = instances.get(id)
+            subscriptions.set(event, callback)
+            return () => subscriptions.delete(event)
+        },
+    }
+
+    function solved(id, token) {
+        const instance = instances.get(id)
+        instance.token = token
+        instance.options.callback(token)
+    }
+
+    const append = document.head.append.bind(document.head)
+    document.head.append = (element) => {
+        if (element.tagName !== 'SCRIPT' || !element.src.includes('smartcaptcha.cloud.yandex.ru')) {
+            append(element)
+            return
+        }
+
+        const options = new URL(element.src).searchParams
+        assert(options.get('render') === 'onload', 'Explicit render required')
+        loads++
+        queueMicrotask(() => {
+            if (sdkError) {
+                element.dispatchEvent(new Event('error'))
+            } else {
+                window.smartCaptcha = sdk
+                window[options.get('onload')]()
+                element.dispatchEvent(new Event('load'))
+            }
+        })
+    }
+
+    const livewire = new URLSearchParams(location.search).get('livewire')
+    function subscribeToSubmit(notify) {
+        interceptions++
+        form.addEventListener('submit', (event) => {
+            event.preventDefault()
+            requests++
+            notify()
+        })
+    }
+
+    window.Livewire = livewire === '4' ? {
+        interceptAction(handler) {
+            subscribeToSubmit(() => handler({
+                action: { name: 'save', component: { id: 'test' } },
+                onFinish: (finish) => { finishRequest = finish },
+            }))
+        },
+    } : { hook(name, handler) {
+        assert(name === 'commit', 'Expected the Livewire 3 request hook')
+        subscribeToSubmit(() => {
+            handler({
+                component: { id: 'test' },
+                commit: { calls: [{ method: 'save' }] },
+                succeed: (finish) => { finishRequest = finish },
+                fail: (finish) => { finishRequest = finish },
+            })
+        })
+    } }
+
+    function addWidget(path, invisible = false) {
+        const element = document.createElement('div')
+        const container = document.createElement('div')
+        element.append(container)
+        form.prepend(element)
+        const widget = smartCaptcha({
+            path,
+            options: { sitekey: 'public', invisible },
+            callbacks: {},
+            hideAfterValidation: false,
+        })
+        Object.assign(widget, {
+            $el: element,
+            $refs: { container },
+            $wire: { $id: 'test', $set(key, value, live) {
+                assert(live === false, 'Token updates must be deferred')
+                values.set(key, value)
+            } },
+            $nextTick: (callback) => queueMicrotask(callback),
+        })
+        widget.init()
+        return widget
+    }
+
+    try {
+        const visible = addWidget('data.visible')
+        await nextTask()
+        assert(visible.retryable && visible.message === 'load_error', 'Script errors are retryable')
+
+        sdkError = false
+        const invisible = addWidget('data.invisible', true)
+        await visible.mount()
+        await nextTask()
+        assert(loads === 2 && instances.size === 2, 'Concurrent widgets share one retry and have separate instances')
+        assert(visible.widget === 0, 'Widget ID zero is supported')
+
+        solved(visible.widget, 'visible')
+        instances.get(visible.widget).subscriptions.get('token-expired')()
+        assert(values.get('data.visible') === null && visible.message === 'expired', 'Expired token clears state')
+        solved(visible.widget, 'visible-again')
+        const button = form.querySelector('button')
+
+        invisibleMode = 'cancel'
+        form.requestSubmit(button)
+        await nextTask()
+        assert(requests === 0 && invisible.message === 'cancelled', 'Cancelled challenges do not submit the form')
+        solved(visible.widget, 'visible-after-cancellation')
+
+        invisibleMode = 'success'
+        form.requestSubmit(button)
+        form.requestSubmit(button)
+        await nextTask()
+        assert(requests === 1 && interceptions === 1, 'Double submit results in a single Livewire call')
+        assert(values.get('data.invisible') === 'invisible-' + invisible.widget, 'Invisible token is ready before submission')
+        finishRequest()
+        assert(values.get('data.visible') === null && values.get('data.invisible') === null, 'Finishing resets both widgets')
+
+        solved(visible.widget, 'another-token')
+        root.dispatchEvent(new CustomEvent('yandex-captcha-reset', { detail: { path: 'data.visible' } }))
+        assert(values.get('data.visible') === null, 'A server reset addresses the matching widget')
+        const visibleId = visible.widget
+        visible.destroy()
+        visible.$el.remove()
+        invisible.destroy()
+        invisible.$el.remove()
+        assert(instances.size === 0 && events.includes('destroy:' + visibleId), 'Removed widgets are destroyed')
+
+        const reopened = addWidget('data.visible')
+        await nextTask()
+        assert(instances.size === 1 && loads === 2, 'A reopened form reuses the loaded SDK')
+        reopened.destroy()
+        output.textContent = 'PASS: loading, retry, multiple widgets, expiry, cancellation, submit and cleanup'
+    } catch (error) {
+        output.textContent = 'FAIL: ' + error.message
+    }
+</script>
+</html>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -22,6 +24,8 @@ return [
     |
     */
     'secret_key' => env('YANDEX_CAPTCHA_SECRET_KEY'),
+
+    'expected_hosts' => env('YANDEX_CAPTCHA_EXPECTED_HOSTS'),
 
     /*
     |--------------------------------------------------------------------------
@@ -50,12 +54,8 @@ return [
     | Test Mode
     |--------------------------------------------------------------------------
     |
-    | Test mode for development. Supported: prod, force_pass, force_fail
-    | Default: prod
-    |
-    | - prod: Normal operation
-    | - force_pass: Always pass validation (for testing)
-    | - force_fail: Always fail validation (for testing)
+    | Use "test" to always display a challenge during development.
+    | The server still verifies every token in this mode.
     |
     */
     'test_mode' => env('YANDEX_CAPTCHA_TEST_MODE', 'prod'),
