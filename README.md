@@ -11,8 +11,6 @@
 
 [На русском](README-ru.md)
 
-![Yandex SmartCaptcha in a Filament form](https://github.com/user-attachments/assets/e2c28d1a-a4f1-424e-9529-8c9e707467ea)
-
 Use Yandex SmartCaptcha where bots can submit a Filament form or repeatedly try to sign in. Add the field to a single form or protect the built-in authentication pages for a panel. When someone submits the form, Laravel verifies the token through the Yandex SmartCaptcha PHP SDK. This keeps the server key out of the browser and the token out of the data you save. For applications without Filament, install the SDK directly. [Yandex SmartCaptcha PHP SDK](https://github.com/tigusigalpa/yandex-smartcaptcha-php)
 
 [Installation](#install) · [Form field](#add-a-field) · [Panel authentication](#protect-panel-authentication) · [Invisible CAPTCHA](#invisible-captcha) · [Troubleshooting](#troubleshooting)
