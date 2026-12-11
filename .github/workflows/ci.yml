@@ -57,6 +57,9 @@ jobs:
             if [[ "$LARAVEL_MAJOR" == 10 ]]; then framework=10.50.5; fi
             composer config --json policy.advisories.ignore \
               "{\"laravel/framework\":{\"constraint\":\"$framework\",\"reason\":\"Pinned EOL Laravel compatibility test\"}}"
+            # Composer also checks advisories for packages replaced by laravel/framework.
+            composer config --json policy.advisories.ignore-id \
+              '{"PKSA-zwc5-qtrz-zm1n":"illuminate/mail is replaced by the pinned framework in this legacy CI job"}'
           fi
           if [[ "$LARAVEL_MAJOR" == 10 ]]; then
             composer config --json --merge policy.advisories.ignore \

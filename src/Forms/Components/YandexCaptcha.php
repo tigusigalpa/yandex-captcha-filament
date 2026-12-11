@@ -49,7 +49,6 @@ class YandexCaptcha extends Field
         // getState() runs this hook after local validation and before save callbacks.
         // Reactive validateOnly() does not consume a one-time token.
         $this->default(null)
-            ->dehydrated(false)
             ->required()
             ->validationMessages(['required' => trans_choice('yandex-captcha-filament::validation.required', 1)])
             ->label('')
@@ -59,6 +58,12 @@ class YandexCaptcha extends Field
     public function isRequired(): bool
     {
         return !$this->isDisabled() && parent::isRequired();
+    }
+
+    public function isDehydrated(): bool
+    {
+        // Filament 3's disabled() can change the configured dehydration condition.
+        return false;
     }
 
     private function verifyCaptcha(): void
