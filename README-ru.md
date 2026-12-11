@@ -6,7 +6,6 @@
 [![CodeQL](https://github.com/tigusigalpa/yandex-captcha-filament/actions/workflows/codeql.yml/badge.svg)](https://github.com/tigusigalpa/yandex-captcha-filament/actions/workflows/codeql.yml)
 [![Codecov](https://codecov.io/gh/tigusigalpa/yandex-captcha-filament/graph/badge.svg)](https://app.codecov.io/gh/tigusigalpa/yandex-captcha-filament)
 [![Последний релиз на Packagist](https://img.shields.io/packagist/v/tigusigalpa/yandex-captcha-filament)](https://packagist.org/packages/tigusigalpa/yandex-captcha-filament)
-[![Загрузки с Packagist](https://img.shields.io/packagist/dt/tigusigalpa/yandex-captcha-filament)](https://packagist.org/packages/tigusigalpa/yandex-captcha-filament)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md)
