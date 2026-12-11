@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\SupportResource\Pages;
 
 use App\Filament\Resources\SupportResource;
@@ -14,8 +16,8 @@ use Tigusigalpa\FilamentYandexCaptcha\Forms\Components\YandexCaptcha;
  * Add this to your view or layout:
  * 
  * <script>
- *     function onCaptchaSuccess(token) {
- *         console.log('Captcha verified successfully!', token);
+ *     function onCaptchaSuccess() {
+ *         document.documentElement.dataset.captchaComplete = 'true';
  *         // You can show a success message or enable submit button
  *     }
  *     
@@ -34,7 +36,7 @@ class CreateSupport extends CreateRecord
 {
     protected static string $resource = SupportResource::class;
 
-    public static function form(Form $form): Form
+    public function form(Form $form): Form
     {
         return $form
             ->schema([

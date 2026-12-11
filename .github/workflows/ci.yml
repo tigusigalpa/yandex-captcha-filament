@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  filament:
+    name: Filament ${{ matrix.filament }} / Laravel ${{ matrix.laravel }} / PHP ${{ matrix.php }} (${{ matrix.dependencies || 'stable' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {filament: 3, laravel: 10, php: '8.1', testbench: 8}
+          - {filament: 3, laravel: 10, php: '8.1', testbench: 8, dependencies: lowest}
+          - {filament: 3, laravel: 10, php: '8.2', testbench: 8}
+          - {filament: 3, laravel: 10, php: '8.3', testbench: 8}
+          - {filament: 3, laravel: 11, php: '8.3', testbench: 9}
+          - {filament: 3, laravel: 12, php: '8.4', testbench: 10}
+          - {filament: 3, laravel: 13, php: '8.5', testbench: 11}
+          - {filament: 4, laravel: 12, php: '8.3', testbench: 10}
+          - {filament: 5, laravel: 11, php: '8.2', testbench: 9}
+          - {filament: 5, laravel: 12, php: '8.4', testbench: 10}
+          - {filament: 5, laravel: 13, php: '8.5', testbench: 11}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, mbstring, pdo_sqlite
+          coverage: xdebug
+          tools: composer:v2
+      - run: composer validate --strict
+      - name: Install the selected framework versions
+        env:
+          FILAMENT_MAJOR: ${{ matrix.filament }}
+          LARAVEL_MAJOR: ${{ matrix.laravel }}
+          TESTBENCH_MAJOR: ${{ matrix.testbench }}
+          DEPENDENCIES: ${{ matrix.dependencies || 'stable' }}
+        run: |
+          framework="^$LARAVEL_MAJOR.0"
+          filament="^$FILAMENT_MAJOR.0"
+          testbench="^$TESTBENCH_MAJOR.0"
+          case "$TESTBENCH_MAJOR" in
+            8) testbench='^8.36' ;;
+            9) testbench='^9.16' ;;
+          esac
+          if [[ "$FILAMENT_MAJOR" == 3 ]]; then filament='^3.3'; fi
+          if [[ "$LARAVEL_MAJOR" == 10 || "$LARAVEL_MAJOR" == 11 ]]; then
+            framework=11.57.2
+            if [[ "$LARAVEL_MAJOR" == 10 ]]; then framework=10.50.5; fi
+            composer config --json policy.advisories.ignore \
+              "{\"laravel/framework\":{\"constraint\":\"$framework\",\"reason\":\"Pinned EOL Laravel compatibility test\"}}"
+          fi
+          if [[ "$LARAVEL_MAJOR" == 10 ]]; then
+            composer config --json --merge policy.advisories.ignore \
+              '{"nesbot/carbon":{"constraint":"2.73.0","reason":"Laravel 10 compatibility tests require Carbon 2"}}'
+          fi
+          composer require --no-interaction --no-update "filament/filament:$filament"
+          composer require --dev --no-interaction --no-update \
+            "laravel/framework:$framework" "orchestra/testbench:$testbench"
+          preferences=(--prefer-stable)
+          if [[ "$DEPENDENCIES" == lowest ]]; then preferences+=(--prefer-lowest); fi
+          composer update --prefer-dist --no-interaction --no-progress "${preferences[@]}"
+          composer check-platform-reqs
+      - run: composer audit
+      - run: find src tests scripts config resources/lang examples -name '*.php' ! -name '*.blade.php' -print0 | xargs -0 -n1 php -l
+      - run: composer phpstan
+      - run: composer cs-check
+      - run: composer test:coverage
+      - uses: codecov/codecov-action@v5
+        if: github.event_name == 'push' && (matrix.laravel == 13 || matrix.filament == 4) && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: build/clover.xml
+          flags: filament-${{ matrix.filament }}
+          disable_search: true
+          fail_ci_if_error: true
+
+  consumers:
+    name: Install as a ${{ matrix.mode }} consumer
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standalone, laravel, filament]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - name: Install the packages in a clean project
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          consumer="$(mktemp -d)"
+          if [[ "$MODE" == standalone ]]; then
+            cd "$consumer"
+            composer init --name=local/sdk-smoke --no-interaction
+            composer require --no-update --no-interaction 'tigusigalpa/yandex-smartcaptcha-php:^2.0'
+            composer update --prefer-lowest --prefer-stable --no-interaction
+            php -r 'require "vendor/autoload.php"; new Tigusigalpa\YandexSmartCaptcha\SmartCaptchaClient(); exit(class_exists(Illuminate\Support\ServiceProvider::class) ? 1 : 0);'
+          else
+            composer create-project --no-interaction --no-dev 'laravel/laravel:^13' "$consumer"
+            cd "$consumer"
+            if [[ "$MODE" == filament ]]; then
+              composer config repositories.captcha path "$GITHUB_WORKSPACE"
+              composer require --no-update --no-interaction \
+                'tigusigalpa/yandex-captcha-filament:@dev' 'filament/filament:^5.0'
+            else
+              composer require --no-update --no-interaction 'tigusigalpa/yandex-smartcaptcha-php:^2.0'
+            fi
+            composer update --no-dev --no-interaction
+            php artisan package:discover
+            php artisan config:cache
+            php artisan optimize
+            if [[ "$MODE" == filament ]]; then
+              php artisan filament:assets
+              test -s public/js/tigusigalpa/yandex-captcha-filament/components/smart-captcha.js
+            else
+              php -r 'require "vendor/autoload.php"; exit(class_exists(Filament\Panel::class) ? 1 : 0);'
+            fi
+          fi
+          composer check-platform-reqs --no-dev
+          composer audit --no-dev
+
+  browser:
+    name: SmartCaptcha widget (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+      - run: node tests/Browser/run.mjs
+        env:
+          CHROMIUM_PATH: ${{ steps.chrome.outputs.chrome-path }}

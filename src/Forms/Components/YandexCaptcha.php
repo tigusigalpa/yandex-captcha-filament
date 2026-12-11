@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tigusigalpa\FilamentYandexCaptcha\Forms\Components;
 
 use Filament\Forms\Components\Field;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Livewire\Component;
 use Tigusigalpa\FilamentYandexCaptcha\Rules\YandexCaptchaRule;
 
 /**
@@ -24,29 +27,66 @@ class YandexCaptcha extends Field
     protected ?string $networkErrorCallbackFunction = null;
     protected string $theme = 'light';
     protected string $testMode = 'prod';
+    protected ?string $shieldPosition = null;
+    protected bool $hideShield = false;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->clientKey = config('yandex-captcha-filament.client_key');
-        $this->secretKey = config('yandex-captcha-filament.secret_key');
-        $this->language = config('yandex-captcha-filament.language', 'en');
-        $this->theme = config('yandex-captcha-filament.theme', 'light');
+        $clientKey = config('yandex-captcha-filament.client_key') ?? config('smartcaptcha.client_key');
+        $secretKey = config('yandex-captcha-filament.secret_key') ?? config('smartcaptcha.secret_key');
+        $language = config('yandex-captcha-filament.language', 'en');
+        $theme = config('yandex-captcha-filament.theme', 'light');
+        $testMode = config('yandex-captcha-filament.test_mode', 'prod');
 
-        // Add validation rule automatically
-        $this->rule(function () {
-            return new YandexCaptchaRule($this->getSecretKey());
-        });
+        $this->clientKey = is_string($clientKey) ? $clientKey : null;
+        $this->secretKey = is_string($secretKey) ? $secretKey : null;
+        $this->language = is_string($language) ? $language : 'en';
+        $this->theme = $theme === 'dark' ? 'dark' : 'light';
+        $this->testMode = is_string($testMode) ? $testMode : 'prod';
 
-        // Set default state to null
-        $this->default(null);
+        // getState() runs this hook after local validation and before save callbacks.
+        // Reactive validateOnly() does not consume a one-time token.
+        $this->default(null)
+            ->dehydrated(false)
+            ->required()
+            ->validationMessages(['required' => trans_choice('yandex-captcha-filament::validation.required', 1)])
+            ->label('')
+            ->beforeStateDehydrated(fn () => $this->verifyCaptcha());
+    }
 
-        // Make it required by default
-        $this->required();
+    public function isRequired(): bool
+    {
+        return !$this->isDisabled() && parent::isRequired();
+    }
 
-        // Hide label by default
-        $this->label('');
+    private function verifyCaptcha(): void
+    {
+        $token = $this->getState();
+
+        if ($this->isDisabled() || (!$this->isRequired() && $token === null)) {
+            return;
+        }
+
+        $failure = $this->clientKey === null || trim($this->clientKey) === ''
+            ? 'yandex-captcha-filament::validation.config_error'
+            : (new YandexCaptchaRule($this->getSecretKey()))->failureMessage($token);
+
+        $this->resetToken($this->getLivewire());
+
+        if ($failure !== null) {
+            throw ValidationException::withMessages([$this->getStatePath() => __($failure)]);
+        }
+    }
+
+    private function resetToken(object $livewire): void
+    {
+        $this->state(null);
+
+        if ($livewire instanceof Component) {
+            $livewire->dispatch('yandex-captcha-reset', path: $this->getStatePath())->self();
+        }
     }
 
     /**
@@ -70,7 +110,7 @@ class YandexCaptcha extends Field
     /**
      * Set secret key for validation
      */
-    public function secretKey(?string $secretKey): static
+    public function secretKey(#[\SensitiveParameter] ?string $secretKey): static
     {
         $this->secretKey = $secretKey;
 
@@ -212,11 +252,11 @@ class YandexCaptcha extends Field
     }
 
     /**
-     * Set test mode (prod, force_pass, force_fail)
+     * Show a challenge each time in development.
      */
-    public function testMode(string $mode): static
+    public function testMode(bool|string $mode = true): static
     {
-        $this->testMode = $mode;
+        $this->testMode = is_bool($mode) ? ($mode ? 'test' : 'prod') : $mode;
 
         return $this;
     }
@@ -227,5 +267,40 @@ class YandexCaptcha extends Field
     public function getTestMode(): string
     {
         return $this->testMode;
+    }
+
+    public function shieldPosition(?string $position): static
+    {
+        if (
+            $position !== null && !in_array($position, [
+            'top-left', 'center-left', 'bottom-left', 'top-right', 'center-right', 'bottom-right',
+            ], true)
+        ) {
+            throw new InvalidArgumentException('Invalid SmartCaptcha shield position.');
+        }
+
+        $this->shieldPosition = $position;
+
+        return $this;
+    }
+
+    public function hideShield(bool $condition = true): static
+    {
+        $this->hideShield = $condition;
+
+        return $this;
+    }
+
+    /** @return array<string, bool|string|null> */
+    public function getWidgetOptions(): array
+    {
+        return [
+            'sitekey' => $this->getClientKey(),
+            'hl' => $this->getLanguage(),
+            'invisible' => $this->isInvisible(),
+            'test' => $this->getTestMode() === 'test' && !app()->environment('production'),
+            'shieldPosition' => $this->shieldPosition,
+            'hideShield' => $this->hideShield,
+        ];
     }
 }

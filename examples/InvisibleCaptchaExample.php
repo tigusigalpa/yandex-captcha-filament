@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\NewsletterResource\Pages;
 
 use App\Filament\Resources\NewsletterResource;
@@ -15,7 +17,7 @@ class CreateNewsletter extends CreateRecord
 {
     protected static string $resource = NewsletterResource::class;
 
-    public static function form(Form $form): Form
+    public function form(Form $form): Form
     {
         return $form
             ->schema([

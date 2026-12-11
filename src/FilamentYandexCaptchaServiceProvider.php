@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Tigusigalpa\FilamentYandexCaptcha;
 
-use Illuminate\Support\ServiceProvider;
-use Filament\Support\Assets\Js;
+use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Support\ServiceProvider;
 
 /**
  * Service provider for Filament Yandex Captcha plugin
  */
 class FilamentYandexCaptchaServiceProvider extends ServiceProvider
 {
+    public const ASSET_PACKAGE = 'tigusigalpa/yandex-captcha-filament';
+
     /**
      * Register services.
      */
@@ -50,10 +52,8 @@ class FilamentYandexCaptchaServiceProvider extends ServiceProvider
             __DIR__ . '/../resources/lang' => lang_path('vendor/yandex-captcha-filament'),
         ], 'yandex-captcha-filament-translations');
 
-        // Register Filament assets
         FilamentAsset::register([
-            Js::make('yandex-captcha', 'https://smartcaptcha.yandexcloud.net/captcha.js')
-                ->loadedOnRequest(),
-        ], 'tigusigalpa/yandex-captcha-filament');
+            AlpineComponent::make('smart-captcha', __DIR__ . '/../resources/js/smart-captcha.js'),
+        ], self::ASSET_PACKAGE);
     }
 }
