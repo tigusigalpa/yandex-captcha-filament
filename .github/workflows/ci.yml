@@ -69,7 +69,10 @@ jobs:
           composer require --dev --no-interaction --no-update \
             "laravel/framework:$framework" "orchestra/testbench:$testbench"
           preferences=(--prefer-stable)
-          if [[ "$DEPENDENCIES" == lowest ]]; then preferences+=(--prefer-lowest); fi
+          if [[ "$DEPENDENCIES" == lowest ]]; then
+            composer config policy.abandoned.block true
+            preferences+=(--prefer-lowest)
+          fi
           composer update --prefer-dist --no-interaction --no-progress "${preferences[@]}"
           composer check-platform-reqs
       - run: composer audit
